@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bayes lab — the librarian and the farmer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2F0E6;
+    --card:#FBFAF5;
+    --ink:#26241E;
+    --ink-soft:#615E52;
+    --ink-faint:#9D9A8C;
+    --line:#D9D5C6;
+    --teal-50:#E1F5EE; --teal-200:#5DCAA5; --teal-600:#0F6E56; --teal-900:#04342C;
+    --coral-50:#FAECE7; --coral-200:#F0997B; --coral-600:#993C1D; --coral-900:#4A1B0C;
+    --amber:#BA7517;
+    --radius:10px;
+    --serif:"Source Serif 4", Georgia, serif;
+    --sans:"IBM Plex Sans", -apple-system, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans);
+    padding:28px 20px 48px;
+  }
+  .wrap{max-width:760px; margin:0 auto;}
+  .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--ink-faint); margin:0 0 6px;
+  }
+  h1{
+    font-family:var(--serif); font-weight:600; font-size:28px; margin:0 0 4px; color:var(--ink);
+  }
+  .sub{color:var(--ink-soft); font-size:14px; margin:0 0 22px; line-height:1.5;}
+
+  .tabs{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;}
+  .tab{
+    font-family:var(--sans); font-size:13px; padding:8px 14px; border-radius:999px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink-soft);
+    cursor:pointer; transition:all .15s ease;
+  }
+  .tab:hover{border-color:var(--ink-faint);}
+  .tab.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 22px; margin-bottom:16px;
+  }
+  .story{font-family:var(--serif); font-size:15.5px; line-height:1.65; color:var(--ink);}
+  .story b{font-weight:600;}
+
+  .row{display:flex; align-items:center; gap:14px; margin:14px 0;}
+  .row label{
+    width:190px; flex-shrink:0; font-size:12.5px; color:var(--ink-soft); line-height:1.35;
+  }
+  .row .valbox{
+    font-family:var(--mono); font-size:13px; width:52px; text-align:right; color:var(--ink);
+  }
+  input[type=range]{
+    -webkit-appearance:none; flex:1; height:3px; background:var(--line); border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:var(--ink); cursor:pointer; border:2px solid var(--card);
+    box-shadow:0 0 0 1px var(--ink);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px; height:15px; border-radius:50%; background:var(--ink); cursor:pointer; border:2px solid var(--card);
+  }
+
+  .divider{height:1px; background:var(--line); margin:18px 0;}
+
+  .grid-array{
+    display:grid; grid-template-columns:repeat(10, 1fr); gap:3px; max-width:340px; margin:14px auto 6px;
+  }
+  .cell{
+    aspect-ratio:1; border-radius:3px; border:1px solid var(--line);
+  }
+  .legend{
+    display:flex; justify-content:center; gap:18px; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px; flex-wrap:wrap;
+  }
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .sw{width:10px; height:10px; border-radius:2px; display:inline-block;}
+
+  .formula{
+    font-family:var(--mono); font-size:13px; text-align:center; color:var(--ink-soft);
+    background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:12px;
+    margin-top:6px; line-height:1.8;
+  }
+  .formula .hi{color:var(--ink); font-weight:500;}
+
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:4px;}
+  .stat{
+    border-radius:8px; padding:14px 16px; border:1px solid var(--line);
+  }
+  .stat.intuit{background:var(--coral-50); border-color:var(--coral-200);}
+  .stat.bayes{background:var(--teal-50); border-color:var(--teal-200);}
+  .stat .label{font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-family:var(--mono);}
+  .stat.intuit .label{color:var(--coral-600);}
+  .stat.bayes .label{color:var(--teal-600);}
+  .stat .num{font-family:var(--serif); font-size:30px; font-weight:600; margin:4px 0 2px;}
+  .stat.intuit .num{color:var(--coral-900);}
+  .stat.bayes .num{color:var(--teal-900);}
+  .stat .desc{font-size:12px; color:var(--ink-soft); line-height:1.4;}
+
+  .verdict{
+    text-align:center; font-family:var(--serif); font-size:14.5px; margin-top:14px; color:var(--ink);
+    padding-top:14px; border-top:1px dashed var(--line);
+  }
+  .verdict b{color:var(--amber);}
+
+  .footnote{font-size:11.5px; color:var(--ink-faint); text-align:center; margin-top:18px; line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Bayes lab</p>
+  <h1>What does the evidence actually tell you?</h1>
+  <p class="sub">Set a base rate and how well the evidence fits each hypothesis. Watch the gut-instinct guess and the correct Bayesian answer pull apart — then try your own scenario.</p>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="card">
+    <p class="story" id="story"></p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label id="labelPrior">Base rate of H<br><span style="color:var(--ink-faint)">P(H) — prior probability</span></label>
+      <input type="range" id="prior" min="0.1" max="50" step="0.1" value="2">
+      <div class="valbox" id="priorVal">2%</div>
+    </div>
+    <div class="row">
+      <label id="labelLH">P(evidence | H)<br><span style="color:var(--ink-faint)">fits the hypothesis</span></label>
+      <input type="range" id="likeH" min="1" max="99" step="1" value="60">
+      <div class="valbox" id="likeHVal">60%</div>
+    </div>
+    <div class="row">
+      <label id="labelLNH">P(evidence | not H)<br><span style="color:var(--ink-faint)">fits everyone else</span></label>
+      <input type="range" id="likeNH" min="1" max="99" step="1" value="5">
+      <div class="valbox" id="likeNHVal">5%</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="legend">
+      <span><i class="sw" style="background:var(--teal-200)"></i>H, evidence matches</span>
+      <span><i class="sw" style="background:var(--teal-50); border:1px solid var(--teal-200)"></i>H, evidence absent</span>
+      <span><i class="sw" style="background:var(--coral-200)"></i>not H, evidence matches</span>
+      <span><i class="sw" style="background:var(--coral-50); border:1px solid var(--coral-200)"></i>not H, evidence absent</span>
+    </div>
+    <div class="grid-array" id="grid"></div>
+    <p style="text-align:center; font-size:11px; color:var(--ink-faint); margin-top:6px;">100 people. Bright cells are the ones who show the evidence — count teal-bright vs coral-bright to see the posterior.</p>
+
+    <div class="formula" id="formula"></div>
+
+    <div class="compare">
+      <div class="stat intuit">
+        <div class="label">Gut instinct</div>
+        <div class="num" id="intuitNum">–</div>
+        <div class="desc">Judges only by how well the evidence fits — ignores the base rate entirely (representativeness heuristic).</div>
+      </div>
+      <div class="stat bayes">
+        <div class="label">Bayesian posterior</div>
+        <div class="num" id="bayesNum">–</div>
+        <div class="desc">P(H | evidence), correctly combining the base rate with how diagnostic the evidence really is.</div>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <p class="footnote">Inspired by Kahneman &amp; Tversky's "Steve the librarian" problem — evidence that fits a stereotype well can still be outweighed by a base rate that's lopsided enough. Swap in your own numbers for medical tests, spam filters, hiring screens, or any other H vs. not-H situation.</p>
+</div>
+
+<script>
+const scenarios = {
+  librarian: {
+    title: "Librarian or farmer?",
+    story: "<b>Steve</b> is shy, withdrawn, meek and tidy, with a passion for order and detail. Is Steve more likely a <b>librarian</b> or a <b>farmer</b>?",
+    labelPrior: "P(librarian)<br><span style='color:var(--ink-faint)'>share of the population</span>",
+    labelLH: "P(description | librarian)<br><span style='color:var(--ink-faint)'>fits the stereotype</span>",
+    labelLNH: "P(description | farmer)<br><span style='color:var(--ink-faint)'>fits the stereotype</span>",
+    hName: "librarian", notHName: "farmer",
+    prior:2, likeH:60, likeNH:5
+  },
+  medical: {
+    title: "Positive test result",
+    story: "A screening test comes back <b>positive</b>. Given how rare the disease is and how accurate the test is, how likely is it the patient actually <b>has the disease</b>?",
+    labelPrior: "P(has disease)<br><span style='color:var(--ink-faint)'>prevalence in population</span>",
+    labelLH: "P(positive | disease)<br><span style='color:var(--ink-faint)'>test sensitivity</span>",
+    labelLNH: "P(positive | no disease)<br><span style='color:var(--ink-faint)'>false-positive rate</span>",
+    hName: "has the disease", notHName: "is healthy",
+    prior:1, likeH:90, likeNH:5
+  },
+  custom: {
+    title: "Your own scenario",
+    story: "Define any hypothesis <b>H</b> and any piece of evidence. Set the base rate and how well the evidence discriminates, then read off the correct posterior below.",
+    labelPrior: "P(H)<br><span style='color:var(--ink-faint)'>prior probability</span>",
+    labelLH: "P(evidence | H)<br><span style='color:var(--ink-faint)'>fits the hypothesis</span>",
+    labelLNH: "P(evidence | not H)<br><span style='color:var(--ink-faint)'>fits everyone else</span>",
+    hName: "H", notHName: "not H",
+    prior:20, likeH:70, likeNH:20
+  }
+};
+
+let current = "librarian";
+const tabsEl = document.getElementById("tabs");
+Object.keys(scenarios).forEach(key=>{
+  const btn = document.createElement("div");
+  btn.className = "tab" + (key===current ? " active":"");
+  btn.textContent = scenarios[key].title;
+  btn.onclick = ()=>{ current=key; applyScenario(); render(); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active")); btn.classList.add("active"); };
+  tabsEl.appendChild(btn);
+});
+
+const priorEl=document.getElementById("prior"), likeHEl=document.getElementById("likeH"), likeNHEl=document.getElementById("likeNH");
+[priorEl,likeHEl,likeNHEl].forEach(el=>el.addEventListener("input", render));
+
+function applyScenario(){
+  const s = scenarios[current];
+  document.getElementById("story").innerHTML = s.story;
+  document.getElementById("labelPrior").innerHTML = s.labelPrior;
+  document.getElementById("labelLH").innerHTML = s.labelLH;
+  document.getElementById("labelLNH").innerHTML = s.labelLNH;
+  priorEl.value = s.prior; likeHEl.value = s.likeH; likeNHEl.value = s.likeNH;
+}
+
+function fmtPct(x){ return Math.round(x*10)/10 + "%"; }
+
+function render(){
+  const s = scenarios[current];
+  const prior = parseFloat(priorEl.value)/100;
+  const likeH = parseFloat(likeHEl.value)/100;
+  const likeNH = parseFloat(likeNHEl.value)/100;
+
+  document.getElementById("priorVal").textContent = fmtPct(prior*100);
+  document.getElementById("likeHVal").textContent = fmtPct(likeH*100);
+  document.getElementById("likeNHVal").textContent = fmtPct(likeNH*100);
+
+  const notPrior = 1-prior;
+  const numH = likeH*prior;
+  const numNH = likeNH*notPrior;
+  const totalEvidence = numH+numNH;
+  const posterior = totalEvidence>0 ? numH/totalEvidence : 0;
+
+  const intuitTotal = likeH*0.5 + likeNH*0.5;
+  const intuit = intuitTotal>0 ? (likeH*0.5)/intuitTotal : 0;
+
+  document.getElementById("bayesNum").textContent = fmtPct(posterior*100);
+  document.getElementById("intuitNum").textContent = fmtPct(intuit*100);
+
+  document.getElementById("formula").innerHTML =
+    `P(${s.hName} | evidence) = <span class="hi">${fmtPct(likeH*100)}</span> × <span class="hi">${fmtPct(prior*100)}</span>`+
+    ` ÷ [ <span class="hi">${fmtPct(likeH*100)}</span> × <span class="hi">${fmtPct(prior*100)}</span> + `+
+    `<span class="hi">${fmtPct(likeNH*100)}</span> × <span class="hi">${fmtPct(notPrior*100)}</span> ] = <span class="hi">${fmtPct(posterior*100)}</span>`;
+
+  // 100-cell natural frequency grid
+  const nH = Math.round(prior*100);
+  const nNH = 100-nH;
+  const hEvidence = Math.round(nH*likeH);
+  const hNoEvidence = nH-hEvidence;
+  const nhEvidence = Math.round(nNH*likeNH);
+  const nhNoEvidence = nNH-nhEvidence;
+
+  const cells = [];
+  for(let i=0;i<hEvidence;i++) cells.push("h-yes");
+  for(let i=0;i<hNoEvidence;i++) cells.push("h-no");
+  for(let i=0;i<nhEvidence;i++) cells.push("nh-yes");
+  for(let i=0;i<nhNoEvidence;i++) cells.push("nh-no");
+  while(cells.length<100) cells.push("nh-no");
+
+  const gridEl = document.getElementById("grid");
+  gridEl.innerHTML = "";
+  const colors = {
+    "h-yes":"var(--teal-200)", "h-no":"var(--teal-50)",
+    "nh-yes":"var(--coral-200)", "nh-no":"var(--coral-50)"
+  };
+  cells.forEach(type=>{
+    const d = document.createElement("div");
+    d.className = "cell";
+    d.style.background = colors[type];
+    if(type==="h-no"||type==="nh-no"){ d.style.borderColor = type==="h-no"?"var(--teal-200)":"var(--coral-200)"; }
+    gridEl.appendChild(d);
+  });
+
+  const gap = Math.abs(intuit-posterior)*100;
+  let verdictHtml;
+  if(gap > 15){
+    verdictHtml = `Gut instinct and Bayes disagree by <b>${Math.round(gap)} points</b> — the base rate is doing most of the work here.`;
+  } else if(gap > 3){
+    verdictHtml = `A modest gap of <b>${Math.round(gap)} points</b> between instinct and the correct answer.`;
+  } else {
+    verdictHtml = `Instinct and Bayes roughly agree here — the evidence is strong enough that the base rate barely matters.`;
+  }
+  document.getElementById("verdict").innerHTML = verdictHtml;
+}
+
+applyScenario();
+render();
+</script>
+</body>
+</html>
